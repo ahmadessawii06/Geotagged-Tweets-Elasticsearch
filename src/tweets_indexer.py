@@ -25,6 +25,7 @@ Usage examples (Bash/Zsh):
     python src/tweets_indexer.py --csv Tweets.csv --dry-run bulk_preview.ndjson
 """
 
+import argparse
 import csv
 import html
 import json
@@ -32,7 +33,7 @@ import re
 import sys
 from datetime import datetime
 
-from elasticsearch import Elasticsearch
+from elasticsearch import Elasticsearch, helpers
 
 INDEX_SETTINGS = {
     "number_of_shards": 1,
@@ -253,3 +254,66 @@ def dry_run(args):
         f"with valid coordinates: {stats['with_location']}"
     )
     print(f"Bulk body written to {args.dry_run}")
+
+
+def main():
+    p = argparse.ArgumentParser(
+        description="Bulk-index geotagged airline tweets into Elasticsearch."
+    )
+    p.add_argument("--csv", required=True, help="path to Tweets.csv")
+    p.add_argument("--index", default="tweets", help="index name (default: tweets)")
+    p.add_argument("--es-url", default="http://localhost:9200")
+    p.add_argument("--user", help="user name for basic authentication, e.g. elastic")
+    p.add_argument("--password")
+    p.add_argument("--api-key", help="encoded API key (alternative to user/password)")
+    p.add_argument("--ca-cert", help="CA certificate for HTTPS (native installs)")
+    p.add_argument(
+        "--chunk-size", type=int, default=500, help="documents per bulk request"
+    )
+    p.add_argument(
+        "--recreate", action="store_true", help="delete and recreate the index first"
+    )
+    p.add_argument(
+        "--dry-run",
+        metavar="FILE",
+        help="write the bulk body to FILE instead of indexing",
+    )
+    args = p.parse_args()
+
+    if args.dry_run:
+        dry_run(args)
+        return
+
+    es = connect(args)
+    prepare_index(es, args.index, args.recreate)
+
+    stats = {"read": 0, "skipped": 0, "with_location": 0}
+    indexed, failed = 0, 0
+    actions = generate_actions(args.csv, args.index, stats)
+
+    for success, info in helpers.streaming_bulk(
+        es,
+        actions,
+        chunk_size=args.chunk_size,
+        raise_on_error=False,
+        raise_on_exception=False,
+    ):
+        if success:
+            indexed += 1
+        else:
+            failed += 1
+
+            if failed <= 5:
+                print(f"Failed document: {info}")
+
+    es.indices.refresh(index=args.index)
+    count = es.count(index=args.index)["count"]
+    print(
+        f"Rows read: {stats['read']}, skipped: {stats['skipped']}, "
+        f"indexed: {indexed}, failed: {failed}, with valid coordinates: {stats['with_location']}"
+    )
+    print(f"Documents now in '{args.index}': {count}")
+
+
+if __name__ == "__main__":
+    main()
