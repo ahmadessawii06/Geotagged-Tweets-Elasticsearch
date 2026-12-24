@@ -1,0 +1,21 @@
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+
+import tweets_indexer as indexer
+
+
+@pytest.mark.parametrize(
+    "value",
+    [None, "", "[0.0, 0.0]", "[91.0, 0.0]", "[0.0, 181.0]", "[40.7]", "[a, b]", "[nan, 1]"],
+)
+def test_invalid_coordinates_are_dropped(value):
+    assert indexer.parse_coord(value) is None
+
+
+def test_valid_coordinates_become_lat_lon():
+    assert indexer.parse_coord("[40.748, -73.992]") == {"lat": 40.748, "lon": -73.992}
