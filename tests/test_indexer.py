@@ -19,3 +19,8 @@ def test_invalid_coordinates_are_dropped(value):
 
 def test_valid_coordinates_become_lat_lon():
     assert indexer.parse_coord("[40.748, -73.992]") == {"lat": 40.748, "lon": -73.992}
+
+
+def test_date_becomes_iso_8601():
+    assert indexer.parse_date("2015-02-24 11:35:52 -0800") == "2015-02-24T11:35:52-08:00"
+    assert indexer.parse_date("yesterday") is None
