@@ -37,3 +37,23 @@ GET /tweets/_search
 # Q9 - Top 10 hashtags
 GET /tweets/_search
 {"size":0,"aggs":{"top_hashtags":{"terms":{"field":"hashtags","size":10,"order":{"_count":"desc"}}}}}
+
+# Q10 - Number with valid locations
+GET /tweets/_count
+{"query":{"term":{"has_location":true}}}
+
+# Q11 - Tweets within 25km JFK, nearest first
+GET /tweets/_search
+{"size":10,"_source":["text","airline","airline_sentiment","location"],"query":{"bool":{"filter":[{"geo_distance":{"distance":"25km","location":{"lat":40.6413,"lon":-73.7781}}}]}},"sort":[{"_geo_distance":{"location":{"lat":40.6413,"lon":-73.7781},"order":"asc","unit":"km","distance_type":"arc"}}]}
+
+# Q12 - Negative geotagged tweets inside California rectangle
+GET /tweets/_search
+{"size":0,"query":{"bool":{"filter":[{"term":{"airline_sentiment":"negative"}},{"geo_bounding_box":{"location":{"top_left":{"lat":42.0,"lon":-124.5},"bottom_right":{"lat":32.5,"lon":-114.1}}}}]}},"aggs":{"airlines_in_california":{"terms":{"field":"airline","size":10}}}}
+
+# Q13 - Distance rings around O'Hare airport
+GET /tweets/_search
+{"size":0,"aggs":{"distance_from_ohare":{"geo_distance":{"field":"location","origin":{"lat":41.9742,"lon":-87.9073},"unit":"km","ranges":[{"key":"0-50 km","from":0,"to":50},{"key":"50-500 km","from":50,"to":500},{"key":"Over 500 km","from":500}]}}}}
+
+# Q14 - Five busiest map cells and negative tweet centroid
+GET /tweets/_search
+{"size":0,"aggs":{"busiest_map_cells":{"geotile_grid":{"field":"location","precision":6,"size":5}},"negative_tweets":{"filter":{"term":{"airline_sentiment":"negative"}},"aggs":{"negative_centroid":{"geo_centroid":{"field":"location"}}}}}}
