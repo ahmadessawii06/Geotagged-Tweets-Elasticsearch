@@ -25,6 +25,8 @@ Usage examples (Bash/Zsh):
     python src/tweets_indexer.py --csv Tweets.csv --dry-run bulk_preview.ndjson
 """
 
+from datetime import datetime
+
 INDEX_SETTINGS = {
     "number_of_shards": 1,
     "number_of_replicas": 0,  # single-node learning cluster
@@ -108,4 +110,17 @@ def parse_coord(value):
         return {"lat": lat, "lon": lon}
 
     except (ValueError, TypeError):
+        return None
+
+
+def parse_date(value):
+    """'2015-02-24 11:35:52 -0800' -> '2015-02-24T11:35:52-08:00' (ISO 8601)."""
+    value = clean(value)
+
+    if value is None:
+        return None
+
+    try:
+        return datetime.strptime(value, "%Y-%m-%d %H:%M:%S %z").isoformat()
+    except ValueError:
         return None
