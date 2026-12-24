@@ -88,3 +88,25 @@ Paste any request from [`queries.txt`](queries.txt) into Kibana → Dev Tools �
 pip install pytest
 pytest
 ```
+
+## 📁 Project Structure
+
+```text
+Geotagged-Tweets-Elasticsearch/
+├── src/            # tweets_indexer.py
+├── tests/          # Test suite, no cluster needed
+├── data/           # Five sample rows
+├── docs/           # Report
+├── assignment/     # Original brief and starter code
+└── queries.txt     # Q1 to Q14 in Kibana Console format
+```
+
+---
+
+## 👥 Credits
+
+| | |
+| --- | --- |
+| 🧠&nbsp;**My&nbsp;work** | Mapping, cleaning, bulk indexing, queries and report |
+| 🎓&nbsp;**Starter&nbsp;code** | Command line, connection and dry run: [`assignment/`](assignment) |
+| 📊&nbsp;**Dataset** | [Twitter US Airline Sentiment](https://www.kaggle.com/datasets/crowdflower/twitter-airline-sentiment) by CrowdFlower, CC BY-NC-SA 4.0 |
