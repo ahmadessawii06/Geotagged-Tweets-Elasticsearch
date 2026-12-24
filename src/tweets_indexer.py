@@ -31,6 +31,8 @@ import re
 import sys
 from datetime import datetime
 
+from elasticsearch import Elasticsearch
+
 INDEX_SETTINGS = {
     "number_of_shards": 1,
     "number_of_replicas": 0,  # single-node learning cluster
@@ -202,3 +204,19 @@ def generate_actions(csv_path, index_name, stats):
             except (ValueError, TypeError, KeyError) as error:
                 stats["skipped"] += 1
                 print(f"Skipping row {stats['read']}: {error}", file=sys.stderr)
+
+
+def connect(args):
+    kwargs = {"request_timeout": 60}
+    if args.api_key:
+        kwargs["api_key"] = args.api_key
+    elif args.user:
+        kwargs["basic_auth"] = (args.user, args.password or "")
+    if args.ca_cert:
+        kwargs["ca_certs"] = args.ca_cert
+    es = Elasticsearch(args.es_url, **kwargs)
+    info = es.info()
+    print(
+        f"Connected to cluster '{info['cluster_name']}', Elasticsearch {info['version']['number']}"
+    )
+    return es
