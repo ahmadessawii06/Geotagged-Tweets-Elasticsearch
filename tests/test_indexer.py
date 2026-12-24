@@ -55,3 +55,11 @@ def test_documents_fit_the_strict_mapping():
     actions, _ = index_csv(SAMPLE)
     fields = set(indexer.INDEX_MAPPINGS["properties"])
     assert all(set(action["_source"]) <= fields for action in actions)
+
+
+def test_bad_rows_are_skipped(tmp_path):
+    csv_file = tmp_path / "bad.csv"
+    csv_file.write_text("tweet_id,text,retweet_count\n,no id,0\n1,bad count,x\n2,ok,3\n")
+    actions, stats = index_csv(csv_file)
+    assert [action["_id"] for action in actions] == ["2"]
+    assert stats["skipped"] == 2
