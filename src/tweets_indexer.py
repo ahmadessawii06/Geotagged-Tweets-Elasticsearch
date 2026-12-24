@@ -27,6 +27,7 @@ Usage examples (Bash/Zsh):
 
 import csv
 import html
+import json
 import re
 import sys
 from datetime import datetime
@@ -234,3 +235,21 @@ def prepare_index(es, index_name, recreate):
         print(f"Created index '{index_name}'")
     else:
         print(f"Index '{index_name}' already exists")
+
+
+def dry_run(args):
+    stats = {"read": 0, "skipped": 0, "with_location": 0}
+    with open(args.dry_run, "w", encoding="utf-8") as out:
+        for action in generate_actions(args.csv, args.index, stats):
+            out.write(
+                json.dumps(
+                    {"index": {"_index": action["_index"], "_id": action["_id"]}}
+                )
+                + "\n"
+            )
+            out.write(json.dumps(action["_source"], ensure_ascii=False) + "\n")
+    print(
+        f"Rows read: {stats['read']}, skipped: {stats['skipped']}, "
+        f"with valid coordinates: {stats['with_location']}"
+    )
+    print(f"Bulk body written to {args.dry_run}")
