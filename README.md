@@ -23,3 +23,20 @@ A Python indexer that cleans 14,640 real tweets about six US airlines and loads 
 - 🔁 **Safe to rerun**: the tweet ID is the document ID, so nothing is indexed twice.
 - 📦 **Bulk loading**: 500 documents per request, with failures counted and reported.
 - 🧪 **Dry run**: inspect the exact bulk body without a cluster.
+
+## 🏆 Results
+
+| Airline | Tweets | Negative | Top complaint |
+| :--- | :---: | :---: | :--- |
+| United | 3,822 | 69% | Customer service |
+| US Airways | 2,913 | 78% | Customer service |
+| American | 2,604 | 72% | Customer service |
+| Southwest | 2,420 | 49% | Customer service |
+| Delta | 2,222 | 43% | Late flights |
+| Virgin America | 504 | 36% | Customer service |
+
+- 📅 **Busiest day:** 22 February 2015, with 3,073 tweets (Pacific time)
+- 🗽 **Near JFK:** 83 tweets within 25 km
+- 🌴 **In a box around California:** 80 negative tweets, 43 of them about United
+
+📖 [Full Report](docs/report.pdf) · 🔎 [All Queries](queries.txt)
