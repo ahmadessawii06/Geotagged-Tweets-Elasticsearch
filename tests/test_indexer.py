@@ -49,3 +49,9 @@ def test_documents_are_clean():
     assert docs[4]["text"].endswith("FLL->SFO")
     assert docs[4]["has_location"] is False
     assert "location" not in docs[4]
+
+
+def test_documents_fit_the_strict_mapping():
+    actions, _ = index_csv(SAMPLE)
+    fields = set(indexer.INDEX_MAPPINGS["properties"])
+    assert all(set(action["_source"]) <= fields for action in actions)
