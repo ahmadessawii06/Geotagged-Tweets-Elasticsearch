@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -63,3 +64,10 @@ def test_bad_rows_are_skipped(tmp_path):
     actions, stats = index_csv(csv_file)
     assert [action["_id"] for action in actions] == ["2"]
     assert stats["skipped"] == 2
+
+
+def test_every_query_has_a_valid_json_body():
+    lines = (ROOT / "queries.txt").read_text(encoding="utf-8").splitlines()
+    bodies = [json.loads(line) for line in lines if line.startswith("{")]
+    requests = [line for line in lines if line.startswith("GET ")]
+    assert len(bodies) == len(requests) == 15  # Q1 has two parts
