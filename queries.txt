@@ -21,3 +21,19 @@ GET /tweets/_search
 # Q5 - Five most retweeted
 GET /tweets/_search
 {"size":5,"_source":["text","airline","retweet_count"],"sort":[{"retweet_count":{"order":"desc"}}]}
+
+# Q6 - Airline count and sentiment breakdown
+GET /tweets/_search
+{"size":0,"aggs":{"tweets_by_airline":{"terms":{"field":"airline","size":10},"aggs":{"sentiment_breakdown":{"terms":{"field":"airline_sentiment","size":3}}}}}}
+
+# Q7 - Top three negative reasons per airline
+GET /tweets/_search
+{"size":0,"query":{"term":{"airline_sentiment":"negative"}},"aggs":{"by_airline":{"terms":{"field":"airline","size":10},"aggs":{"top_negative_reasons":{"terms":{"field":"negativereason","size":3}}}}}}
+
+# Q8 - Daily tweet counts in Pacific time
+GET /tweets/_search
+{"size":0,"aggs":{"tweets_per_day":{"date_histogram":{"field":"created_at","calendar_interval":"day","format":"yyyy-MM-dd","time_zone":"-08:00"}}}}
+
+# Q9 - Top 10 hashtags
+GET /tweets/_search
+{"size":0,"aggs":{"top_hashtags":{"terms":{"field":"hashtags","size":10,"order":{"_count":"desc"}}}}}
