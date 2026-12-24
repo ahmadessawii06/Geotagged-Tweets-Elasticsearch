@@ -220,3 +220,17 @@ def connect(args):
         f"Connected to cluster '{info['cluster_name']}', Elasticsearch {info['version']['number']}"
     )
     return es
+
+
+def prepare_index(es, index_name, recreate):
+    if recreate and es.indices.exists(index=index_name):
+        es.indices.delete(index=index_name)
+        print(f"Deleted index '{index_name}'")
+
+    if not es.indices.exists(index=index_name):
+        es.indices.create(
+            index=index_name, settings=INDEX_SETTINGS, mappings=INDEX_MAPPINGS
+        )
+        print(f"Created index '{index_name}'")
+    else:
+        print(f"Index '{index_name}' already exists")
