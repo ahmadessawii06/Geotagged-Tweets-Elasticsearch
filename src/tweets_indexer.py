@@ -77,3 +77,35 @@ def to_float(value):
 def to_int(value):
     value = clean(value)
     return int(value) if value is not None else None
+
+
+def parse_coord(value):
+    """'[40.748, -73.992]' -> {'lat': 40.748, 'lon': -73.992}.
+
+    Returns None for empty cells, unparsable text, out-of-range values and the
+    placeholder [0.0, 0.0] that appears in the dataset.
+    """
+    value = clean(value)
+
+    if value is None:
+        return None
+
+    try:
+        parts = value.strip("[]").split(",")
+
+        if len(parts) != 2:
+            return None
+
+        lat = float(parts[0].strip())
+        lon = float(parts[1].strip())
+
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            return None
+
+        if lat == 0.0 and lon == 0.0:
+            return None
+
+        return {"lat": lat, "lon": lon}
+
+    except (ValueError, TypeError):
+        return None
