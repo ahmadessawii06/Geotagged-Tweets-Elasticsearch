@@ -1,0 +1,23 @@
+# Q1a - All negative tweets
+GET /tweets/_count
+{"query":{"term":{"airline_sentiment":"negative"}}}
+
+# Q1b - Negative tweets about United
+GET /tweets/_count
+{"query":{"bool":{"filter":[{"term":{"airline_sentiment":"negative"}},{"term":{"airline":"United"}}]}}}
+
+# Q2 - Luggage complaints; top five by relevance
+GET /tweets/_search
+{"size":5,"_source":["text","airline","airline_sentiment"],"query":{"bool":{"should":[{"match":{"text":"lost luggage"}},{"match":{"text":"delayed baggage"}},{"match":{"text":"lost bags"}}],"minimum_should_match":1}}}
+
+# Q3 - Positive tweets containing exact phrase customer service
+GET /tweets/_count
+{"query":{"bool":{"filter":[{"match_phrase":{"text.std":"customer service"}},{"term":{"airline_sentiment":"positive"}}]}}}
+
+# Q4 - Negative Delta Late Flight tweets, Feb 23 Pacific time
+GET /tweets/_search
+{"size":5,"_source":["text","airline","airline_sentiment","negativereason","created_at"],"query":{"bool":{"filter":[{"term":{"airline":"Delta"}},{"term":{"airline_sentiment":"negative"}},{"term":{"negativereason":"Late Flight"}},{"range":{"created_at":{"gte":"2015-02-23T00:00:00","lt":"2015-02-24T00:00:00","time_zone":"-08:00"}}}]}}}
+
+# Q5 - Five most retweeted
+GET /tweets/_search
+{"size":5,"_source":["text","airline","retweet_count"],"sort":[{"retweet_count":{"order":"desc"}}]}
