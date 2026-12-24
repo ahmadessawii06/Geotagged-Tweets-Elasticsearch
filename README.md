@@ -40,3 +40,51 @@ A Python indexer that cleans 14,640 real tweets about six US airlines and loads 
 - 🌴 **In a box around California:** 80 negative tweets, 43 of them about United
 
 📖 [Full Report](docs/report.pdf) · 🔎 [All Queries](queries.txt)
+
+---
+
+## 🚀 Getting Started
+
+**Requirements:** Python 3 · Elasticsearch 9 and Kibana (not needed for the dry run)
+
+### 1️⃣ Clone and install
+
+```bash
+git clone https://github.com/ahmadessawii06/Geotagged-Tweets-Elasticsearch.git
+cd Geotagged-Tweets-Elasticsearch
+pip install -r requirements.txt
+```
+
+### 2️⃣ Try it without a cluster
+
+```bash
+python src/tweets_indexer.py --csv data/sample_tweets.csv --dry-run preview.ndjson
+```
+
+```text
+Rows read: 5, skipped: 0, with valid coordinates: 2
+Bulk body written to preview.ndjson
+```
+
+### 3️⃣ Index the full dataset
+
+Download [`Tweets.csv`](https://huggingface.co/datasets/osanseviero/twitter-airline-sentiment/resolve/main/Tweets.csv) (3.4 MB) into the project folder, then:
+
+```bash
+python src/tweets_indexer.py --csv Tweets.csv --user elastic --password "<your-password>" --recreate
+```
+
+> ⚠️ `--recreate` deletes the existing `tweets` index first.
+
+For HTTPS add `--es-url https://localhost:9200 --ca-cert <path>/http_ca.crt`. To use an API key, replace the user and password with `--api-key`.
+
+### 4️⃣ Run the queries
+
+Paste any request from [`queries.txt`](queries.txt) into Kibana → Dev Tools → Console.
+
+### 5️⃣ Run the tests
+
+```bash
+pip install pytest
+pytest
+```
