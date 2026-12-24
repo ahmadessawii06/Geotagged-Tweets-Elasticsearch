@@ -1,0 +1,304 @@
+<div class="es-activity">
+<h3 style="margin-top:2rem;padding-bottom:0.3rem;border-bottom:1px solid #ccc;">Overview</h3>
+<p>In this activity you will load about 14,600 real tweets into Elasticsearch with a Python indexer you write yourself, then answer questions about them with Elasticsearch queries, including geographic ones. Before you start, finish the <em>Hands-On Elasticsearch</em> tutorial and have Elasticsearch 9 and Kibana running (any installation option).</p>
+<table class="table table-bordered table-sm" style="width:auto;max-width:100%;">
+<thead>
+<tr>
+<th>Part</th>
+<th>What you do</th>
+<th>Weight</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>Download the dataset and explore it</td>
+<td>10%</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Complete the Python indexer and bulk-load the tweets</td>
+<td>40%</td>
+</tr>
+<tr>
+<td>C</td>
+<td>Write 14 Elasticsearch queries</td>
+<td>50%</td>
+</tr>
+</tbody>
+</table>
+<h3 style="margin-top:2rem;padding-bottom:0.3rem;border-bottom:1px solid #ccc;">Part A — Get the dataset</h3>
+<p><strong>Dataset:</strong> <em>Twitter US Airline Sentiment</em> (February 2015, 14,640 tweets about six US airlines, each labelled positive, neutral or negative). About 1,000 tweets carry GPS coordinates.</p>
+<ul>
+<li><strong>Download (no login):</strong> <a href="https://huggingface.co/datasets/osanseviero/twitter-airline-sentiment/resolve/main/Tweets.csv" target="_blank" rel="noopener">Tweets.csv on Hugging Face</a> (3.4 MB)</li>
+<li><strong>Alternative (Kaggle account needed):</strong> <a href="https://www.kaggle.com/datasets/crowdflower/twitter-airline-sentiment" target="_blank" rel="noopener">Twitter US Airline Sentiment on Kaggle</a></li>
+<li><strong>License:</strong> CC BY-NC-SA 4.0. Original data by CrowdFlower (Figure Eight), "Data for Everyone" library.</li>
+</ul>
+<p>The CSV columns you will use:</p>
+<table class="table table-bordered table-sm" style="width:auto;max-width:100%;">
+<thead>
+<tr>
+<th>Column</th>
+<th>Example</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tweet_id</code></td>
+<td><code>570306133677760513</code></td>
+<td>Unique; use it as the document <code>_id</code></td>
+</tr>
+<tr>
+<td><code>airline_sentiment</code></td>
+<td><code>negative</code></td>
+<td>positive / neutral / negative</td>
+</tr>
+<tr>
+<td><code>airline_sentiment_confidence</code></td>
+<td><code>0.6837</code></td>
+<td>0–1</td>
+</tr>
+<tr>
+<td><code>negativereason</code></td>
+<td><code>Late Flight</code></td>
+<td>Only for negative tweets</td>
+</tr>
+<tr>
+<td><code>airline</code></td>
+<td><code>United</code></td>
+<td>Six airlines</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td><code>jnardino</code></td>
+<td>User name</td>
+</tr>
+<tr>
+<td><code>retweet_count</code></td>
+<td><code>0</code></td>
+<td>Integer</td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td><code>@united my flight was...</code></td>
+<td>Contains HTML entities such as <code>&amp;amp;</code></td>
+</tr>
+<tr>
+<td><code>tweet_coord</code></td>
+<td><code>[40.74804263, -73.99295302]</code></td>
+<td><strong>[latitude, longitude]</strong>; often empty; some rows hold the invalid <code>[0.0, 0.0]</code></td>
+</tr>
+<tr>
+<td><code>tweet_created</code></td>
+<td><code>2015-02-24 11:35:52 -0800</code></td>
+<td>Date, time and UTC offset</td>
+</tr>
+<tr>
+<td><code>tweet_location</code></td>
+<td><code>Brooklyn</code></td>
+<td>Free text typed by the user, not coordinates</td>
+</tr>
+<tr>
+<td><code>user_timezone</code></td>
+<td><code>Eastern Time (US &amp; Canada)</code></td>
+<td>Free text</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Task A1.</strong> Open the file in Python (<code>csv</code> module or pandas) and report: the number of rows, the number of rows with a non-empty <code>tweet_coord</code>, and how many of those are <code>[0.0, 0.0]</code>.</p>
+<h3 style="margin-top:2rem;padding-bottom:0.3rem;border-bottom:1px solid #ccc;">Part B — Build the indexer</h3>
+<p>Download the starter files from this activity:</p>
+<ul>
+<li><code>tweets_indexer_starter.py</code>: the indexer with 7 blocks marked <code>TODO</code></li>
+<li><code>sample_tweets.csv</code>: 5 rows for quick testing</li>
+<li><code>requirements.txt</code>: install with <code>pip install -r requirements.txt</code> (Elasticsearch Python client 9.x)</li>
+</ul>
+<p>The indexer must:</p>
+<ol>
+<li>Create an index <code>tweets</code> with an <strong>explicit mapping</strong> (<code>dynamic: strict</code>), 1 shard and 0 replicas.</li>
+<li>Read the CSV row by row and convert each row into a clean document:<ul>
+<li><code>tweet_coord</code> becomes a <strong><code>geo_point</code></strong> field <code>location</code> as <code>{"lat": ..., "lon": ...}</code>; empty, invalid and <code>[0.0, 0.0]</code> values are left out, and a boolean <code>has_location</code> records whether a point exists.</li>
+<li><code>tweet_created</code> becomes an ISO 8601 date in <code>created_at</code>.</li>
+<li><code>text</code> is HTML-unescaped; <code>hashtags</code> and <code>mentions</code> are extracted into lower-case keyword arrays.</li>
+<li>Empty CSV cells are omitted, not stored as empty strings.</li>
+</ul>
+</li>
+<li>Use <code>tweet_id</code> as the document <code>_id</code>, so running the indexer twice does not create duplicates.</li>
+<li>Insert the documents with the <strong>Bulk API</strong> (<code>helpers.streaming_bulk</code>) in chunks of 500, then report how many were indexed and how many failed.</li>
+</ol>
+<p><strong>Test first without a cluster</strong> (Bash/Zsh; in PowerShell put the command on one line):</p>
+<pre style="background:#f6f8fa;border:1px solid #ddd;border-radius:4px;padding:0.75rem;overflow-x:auto;white-space:pre;"><code style="color:#222;">python tweets_indexer_starter.py --csv sample_tweets.csv --dry-run preview.ndjson
+</code></pre>
+<p>Expected output: <code>Rows read: 5, skipped: 0, with valid coordinates: 2</code>. Open <code>preview.ndjson</code> and check that row 5 (<code>[0.0, 0.0]</code>) has no <code>location</code>.</p>
+<p><strong>Then index the full file</strong> (use the credentials from your installation; see Lesson 3 of the tutorial):</p>
+<pre style="background:#f6f8fa;border:1px solid #ddd;border-radius:4px;padding:0.75rem;overflow-x:auto;white-space:pre;"><code style="color:#222;">python tweets_indexer_starter.py --csv Tweets.csv --es-url http://localhost:9200 \
+    --user elastic --password &quot;&lt;your-elastic-password&gt;&quot; --recreate
+</code></pre>
+<p>For a native install, use <code>--es-url https://localhost:9200 --ca-cert &lt;path&gt;/config/certs/http_ca.crt</code>; with an API key, use <code>--api-key "&lt;encoded-key&gt;"</code>.</p>
+<p><strong>Check in Console:</strong></p>
+<pre style="background:#f6f8fa;border:1px solid #ddd;border-radius:4px;padding:0.75rem;overflow-x:auto;white-space:pre;"><code style="color:#222;">GET /tweets/_count
+GET /tweets/_mapping
+</code></pre>
+<p><strong>Task B1.</strong> Paste the indexer's final output lines and the result of <code>GET /tweets/_count</code> into your report.</p>
+<p><strong>Task B2.</strong> In 3–5 sentences, explain why the indexer uses the Bulk API, why <code>tweet_id</code> is the <code>_id</code>, and why <code>[0.0, 0.0]</code> is removed.</p>
+<h3 style="margin-top:2rem;padding-bottom:0.3rem;border-bottom:1px solid #ccc;">Part C — Query the tweets</h3>
+<p>Write each query in Kibana Console format and run it against your <code>tweets</code> index. For each one, submit the query and the key result (a hit count, the top buckets, or the first few tweets). Useful locations: JFK airport (40.6413, -73.7781), Chicago O'Hare (41.9742, -87.9073), Los Angeles LAX (33.9416, -118.4085).</p>
+<h4>Full-text and exact-value queries</h4>
+<table class="table table-bordered table-sm" style="width:auto;max-width:100%;">
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Hint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q1</td>
+<td>How many tweets are negative, and how many of those are about United?</td>
+<td><code>bool</code> + <code>filter</code> with <code>term</code></td>
+</tr>
+<tr>
+<td>Q2</td>
+<td>Find tweets mentioning lost or delayed luggage. Show the top 5 with their airline and sentiment.</td>
+<td><code>match</code> on <code>text</code>; try "lost luggage" and "bags"</td>
+</tr>
+<tr>
+<td>Q3</td>
+<td>Find tweets containing the exact phrase "customer service". How many are positive?</td>
+<td><code>match_phrase</code></td>
+</tr>
+<tr>
+<td>Q4</td>
+<td>Find negative tweets about Delta whose reason is "Late Flight", created on 23 February 2015 (Pacific time).</td>
+<td><code>bool</code> with <code>term</code> and <code>range</code> on <code>created_at</code>; set <code>time_zone</code></td>
+</tr>
+<tr>
+<td>Q5</td>
+<td>List the 5 most-retweeted tweets, returning only <code>text</code>, <code>airline</code> and <code>retweet_count</code>.</td>
+<td><code>sort</code> + <code>_source</code></td>
+</tr>
+</tbody>
+</table>
+<h4>Aggregations</h4>
+<table class="table table-bordered table-sm" style="width:auto;max-width:100%;">
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Hint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q6</td>
+<td>How many tweets does each airline have, and what is the sentiment breakdown per airline?</td>
+<td><code>terms</code> + sub-<code>terms</code></td>
+</tr>
+<tr>
+<td>Q7</td>
+<td>What are the top 3 negative reasons for each airline?</td>
+<td><code>terms</code> on <code>airline</code> → <code>terms</code> on <code>negativereason</code> with <code>size: 3</code></td>
+</tr>
+<tr>
+<td>Q8</td>
+<td>How many tweets were posted per day? Which day was busiest?</td>
+<td><code>date_histogram</code>, <code>calendar_interval: day</code></td>
+</tr>
+<tr>
+<td>Q9</td>
+<td>Which 10 hashtags are most frequent?</td>
+<td><code>terms</code> on <code>hashtags</code></td>
+</tr>
+</tbody>
+</table>
+<h4>Geographic queries</h4>
+<table class="table table-bordered table-sm" style="width:auto;max-width:100%;">
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Hint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q10</td>
+<td>How many tweets have a location? What share of the index is that?</td>
+<td><code>term</code> on <code>has_location</code> or <code>exists</code></td>
+</tr>
+<tr>
+<td>Q11</td>
+<td>Find tweets posted within 25 km of JFK airport, nearest first, with the distance in km.</td>
+<td><code>geo_distance</code> filter + <code>_geo_distance</code> sort</td>
+</tr>
+<tr>
+<td>Q12</td>
+<td>Find negative tweets posted inside California (box: top-left 42.0, -124.5; bottom-right 32.5, -114.1). Which airline appears most?</td>
+<td><code>geo_bounding_box</code> + <code>terms</code> aggregation</td>
+</tr>
+<tr>
+<td>Q13</td>
+<td>Group geotagged tweets into distance rings around Chicago O'Hare: 0–50 km, 50–500 km, over 500 km.</td>
+<td><code>geo_distance</code> aggregation</td>
+</tr>
+<tr>
+<td>Q14</td>
+<td>Where are tweets concentrated? Return the 5 busiest map cells and the centroid of all negative geotagged tweets.</td>
+<td><code>geotile_grid</code> (precision 6) + <code>geo_centroid</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Bonus (optional).</strong> In Kibana, open <strong>Maps</strong>, add a <em>Documents</em> layer for the <code>tweets</code> index and colour points by <code>airline_sentiment</code>. Submit a screenshot and one observation.</p>
+<h3 style="margin-top:2rem;padding-bottom:0.3rem;border-bottom:1px solid #ccc;">What to submit</h3>
+<p>One ZIP file containing:</p>
+<ol>
+<li><code>tweets_indexer.py</code>: your completed indexer.</li>
+<li><code>queries.txt</code>: all Part C queries in Console format, each preceded by a comment line such as <code># Q11</code>.</li>
+<li><code>report.pdf</code> (2–4 pages): answers to A1, B1, B2 and the key result for each of Q1–Q14.</li>
+</ol>
+<h3 style="margin-top:2rem;padding-bottom:0.3rem;border-bottom:1px solid #ccc;">Grading</h3>
+<table class="table table-bordered table-sm" style="width:auto;max-width:100%;">
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Points</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1 dataset exploration correct</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Mapping: correct types for text, date, keyword and geo_point fields</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Document cleaning: coordinates, dates, HTML entities, hashtags, empty cells</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Bulk indexing with <code>tweet_id</code> as <code>_id</code>; error reporting; all rows indexed</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Q1–Q9 correct and efficient (filters for exact conditions, <code>size: 0</code> for aggregations)</td>
+<td>30</td>
+</tr>
+<tr>
+<td>Q10–Q14 correct geo queries</td>
+<td>20</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>100</strong></td>
+</tr>
+<tr>
+<td>Bonus: Kibana map</td>
+<td>+5</td>
+</tr>
+</tbody>
+</table>
+</div>
