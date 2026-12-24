@@ -25,6 +25,8 @@ Usage examples (Bash/Zsh):
     python src/tweets_indexer.py --csv Tweets.csv --dry-run bulk_preview.ndjson
 """
 
+import html
+import re
 from datetime import datetime
 
 INDEX_SETTINGS = {
@@ -61,6 +63,9 @@ INDEX_MAPPINGS = {
         "has_location": {"type": "boolean"},
     },
 }
+
+HASHTAG_RE = re.compile(r"#(\w+)")
+MENTION_RE = re.compile(r"@(\w+)")
 
 
 def clean(value):
@@ -124,3 +129,41 @@ def parse_date(value):
         return datetime.strptime(value, "%Y-%m-%d %H:%M:%S %z").isoformat()
     except ValueError:
         return None
+
+
+def row_to_doc(row):
+    """Convert one CSV row (dict) into the document stored in Elasticsearch."""
+    text = html.unescape(clean(row.get("text")) or "")
+
+    hashtags = sorted({tag.lower() for tag in HASHTAG_RE.findall(text)})
+
+    mentions = sorted({mention.lower() for mention in MENTION_RE.findall(text)})
+
+    location = parse_coord(row.get("tweet_coord"))
+
+    doc = {
+        "tweet_id": clean(row.get("tweet_id")),
+        "text": text,
+        "airline": clean(row.get("airline")),
+        "airline_sentiment": clean(row.get("airline_sentiment")),
+        "airline_sentiment_confidence": to_float(
+            row.get("airline_sentiment_confidence")
+        ),
+        "negativereason": clean(row.get("negativereason")),
+        "negativereason_confidence": to_float(row.get("negativereason_confidence")),
+        "user_name": clean(row.get("name")),
+        "retweet_count": to_int(row.get("retweet_count")),
+        "created_at": parse_date(row.get("tweet_created")),
+        "user_location": clean(row.get("tweet_location")),
+        "user_timezone": clean(row.get("user_timezone")),
+        "hashtags": hashtags,
+        "mentions": mentions,
+        "location": location,
+        "has_location": location is not None,
+    }
+
+    return {
+        key: value
+        for key, value in doc.items()
+        if value is not None and value != [] and value != ""
+    }
