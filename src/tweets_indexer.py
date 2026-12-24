@@ -25,8 +25,10 @@ Usage examples (Bash/Zsh):
     python src/tweets_indexer.py --csv Tweets.csv --dry-run bulk_preview.ndjson
 """
 
+import csv
 import html
 import re
+import sys
 from datetime import datetime
 
 INDEX_SETTINGS = {
@@ -167,3 +169,36 @@ def row_to_doc(row):
         for key, value in doc.items()
         if value is not None and value != [] and value != ""
     }
+
+
+def generate_actions(csv_path, index_name, stats):
+    """Yield one bulk action per tweet. The tweet id is used as the document _id,
+    so running the indexer twice updates documents instead of duplicating them."""
+    with open(csv_path, "r", encoding="utf-8-sig", newline="") as file:
+        reader = csv.DictReader(file)
+
+        for row in reader:
+            stats["read"] += 1
+
+            try:
+                doc = row_to_doc(row)
+
+                tweet_id = doc.get("tweet_id")
+
+                if not tweet_id:
+                    stats["skipped"] += 1
+                    continue
+
+                if doc.get("has_location"):
+                    stats["with_location"] += 1
+
+                yield {
+                    "_op_type": "index",
+                    "_index": index_name,
+                    "_id": tweet_id,
+                    "_source": doc,
+                }
+
+            except (ValueError, TypeError, KeyError) as error:
+                stats["skipped"] += 1
+                print(f"Skipping row {stats['read']}: {error}", file=sys.stderr)
