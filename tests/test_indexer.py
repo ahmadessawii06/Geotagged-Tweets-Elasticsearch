@@ -8,6 +8,13 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import tweets_indexer as indexer
 
+SAMPLE = ROOT / "data" / "sample_tweets.csv"
+
+
+def index_csv(path):
+    stats = {"read": 0, "skipped": 0, "with_location": 0}
+    return list(indexer.generate_actions(path, "tweets", stats)), stats
+
 
 @pytest.mark.parametrize(
     "value",
@@ -24,3 +31,21 @@ def test_valid_coordinates_become_lat_lon():
 def test_date_becomes_iso_8601():
     assert indexer.parse_date("2015-02-24 11:35:52 -0800") == "2015-02-24T11:35:52-08:00"
     assert indexer.parse_date("yesterday") is None
+
+
+def test_sample_file_counts():
+    actions, stats = index_csv(SAMPLE)
+    assert len(actions) == 5
+    assert stats == {"read": 5, "skipped": 0, "with_location": 2}
+
+
+def test_documents_are_clean():
+    actions, _ = index_csv(SAMPLE)
+    docs = [action["_source"] for action in actions]
+
+    assert all(a["_id"] == a["_source"]["tweet_id"] for a in actions)
+    assert all(value not in (None, "", []) for doc in docs for value in doc.values())
+    assert docs[3]["hashtags"] == ["noair", "vx358"]
+    assert docs[4]["text"].endswith("FLL->SFO")
+    assert docs[4]["has_location"] is False
+    assert "location" not in docs[4]
