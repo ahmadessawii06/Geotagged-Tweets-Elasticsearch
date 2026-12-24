@@ -59,3 +59,21 @@ INDEX_MAPPINGS = {
         "has_location": {"type": "boolean"},
     },
 }
+
+
+def clean(value):
+    """Return None for empty CSV cells, otherwise the stripped string."""
+    if value is None:
+        return None
+    value = value.strip()
+    return value or None
+
+
+def to_float(value):
+    value = clean(value)
+    return float(value) if value is not None else None
+
+
+def to_int(value):
+    value = clean(value)
+    return int(value) if value is not None else None
